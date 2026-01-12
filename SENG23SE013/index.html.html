@@ -1,0 +1,2402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Automated Attendance tracker</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #1a2980, #26d0ce);
+            color: #333;
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .container {
+            max-width: 1200px;
+            width: 100%;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+            overflow: hidden;
+        }
+
+        /* Header Styles */
+        header {
+            background: linear-gradient(135deg, #2c3e50, #4a6491);
+            color: white;
+            padding: 25px;
+            text-align: center;
+            border-bottom: 5px solid #3498db;
+        }
+
+        header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+        }
+
+        header h1 i {
+            color: #3498db;
+        }
+
+        /* Content Area */
+        .content-area {
+            display: flex;
+            min-height: 600px;
+        }
+
+        /* Left Panel - Authentication */
+        .left-panel {
+            flex: 1;
+            background: #f8f9fa;
+            padding: 30px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        /* Right Panel - Camera & Attendance */
+        .right-panel {
+            flex: 1;
+            background: white;
+            padding: 30px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Auth Container */
+        .auth-container {
+            max-width: 400px;
+            margin: 0 auto;
+            width: 100%;
+        }
+
+        .auth-tabs {
+            display: flex;
+            margin-bottom: 30px;
+            border-bottom: 2px solid #e9ecef;
+        }
+
+        .auth-tab {
+            padding: 15px 25px;
+            cursor: pointer;
+            font-weight: 600;
+            color: #777;
+            transition: all 0.3s;
+            border-bottom: 3px solid transparent;
+            flex: 1;
+            text-align: center;
+        }
+
+        .auth-tab.active {
+            color: #3498db;
+            border-bottom-color: #3498db;
+        }
+
+        .auth-content {
+            display: none;
+        }
+
+        .auth-content.active {
+            display: block;
+        }
+
+        /* Welcome Modal */
+        .welcome-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.8);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1001;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .welcome-modal.show {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .welcome-content {
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            max-width: 500px;
+            width: 90%;
+            text-align: center;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+            transform: translateY(-20px);
+            transition: transform 0.3s ease;
+        }
+
+        .welcome-modal.show .welcome-content {
+            transform: translateY(0);
+        }
+
+        .welcome-icon {
+            font-size: 4rem;
+            color: #2ecc71;
+            margin-bottom: 20px;
+            animation: bounce 2s infinite;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .welcome-content h2 {
+            color: #2c3e50;
+            margin-bottom: 15px;
+            font-size: 2rem;
+        }
+
+        .welcome-content p {
+            color: #666;
+            margin-bottom: 20px;
+            line-height: 1.6;
+        }
+
+        .welcome-steps {
+            text-align: left;
+            margin: 20px 0;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            border-left: 4px solid #3498db;
+        }
+
+        .welcome-steps li {
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .welcome-steps i {
+            color: #2ecc71;
+        }
+
+        /* Form Styles */
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #444;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 14px 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: border-color 0.3s;
+            background: white;
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: #3498db;
+            box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.1);
+        }
+
+        .input-with-icon {
+            position: relative;
+        }
+
+        .input-with-icon i {
+            position: absolute;
+            left: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #666;
+        }
+
+        .input-with-icon input {
+            padding-left: 45px;
+        }
+
+        /* Button Styles */
+        .btn {
+            padding: 16px 28px;
+            border: none;
+            border-radius: 10px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            font-size: 1.1rem;
+            width: 100%;
+            margin-top: 10px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #3498db, #2980b9);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: linear-gradient(135deg, #2980b9, #2573a7);
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(52, 152, 219, 0.3);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #2ecc71, #27ae60);
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: linear-gradient(135deg, #27ae60, #219653);
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(46, 204, 113, 0.3);
+        }
+
+        .btn-warning {
+            background: linear-gradient(135deg, #f39c12, #e67e22);
+            color: white;
+        }
+
+        .btn-warning:hover {
+            background: linear-gradient(135deg, #e67e22, #d35400);
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(243, 156, 18, 0.3);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #e74c3c, #c0392b);
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: linear-gradient(135deg, #c0392b, #a93226);
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(231, 76, 60, 0.3);
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none !important;
+            box-shadow: none !important;
+        }
+
+        /* Camera Container */
+        .camera-container {
+            position: relative;
+            width: 100%;
+            height: 350px;
+            background: #1a1a1a;
+            border-radius: 12px;
+            overflow: hidden;
+            margin-bottom: 20px;
+            border: 3px solid #3498db;
+        }
+
+        #videoElement {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transform: scaleX(-1);
+        }
+
+        #canvasElement {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+
+        .camera-status {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background: rgba(0, 0, 0, 0.7);
+            color: white;
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .camera-status i {
+            color: #ff4757;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+
+        .face-status {
+            position: absolute;
+            bottom: 15px;
+            left: 15px;
+            right: 15px;
+            background: rgba(0, 0, 0, 0.7);
+            color: white;
+            padding: 10px 15px;
+            border-radius: 10px;
+            font-size: 1rem;
+            text-align: center;
+        }
+
+        /* Face Capture Section */
+        .capture-section {
+            margin-top: 20px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 12px;
+            border: 2px solid #e9ecef;
+            display: none;
+        }
+
+        .capture-section.active {
+            display: block;
+        }
+
+        .capture-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .capture-header h3 {
+            color: #2c3e50;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .capture-controls {
+            display: flex;
+            gap: 10px;
+        }
+
+        .capture-btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            background: #3498db;
+            color: white;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 600;
+        }
+
+        .capture-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .capture-btn.capture {
+            background: #2ecc71;
+        }
+
+        .capture-btn.reset {
+            background: #e74c3c;
+        }
+
+        .captured-images {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .captured-image {
+            width: 100%;
+            height: 80px;
+            border-radius: 8px;
+            overflow: hidden;
+            border: 2px solid #ddd;
+            position: relative;
+        }
+
+        .captured-image.active {
+            border-color: #3498db;
+        }
+
+        .captured-image img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .image-number {
+            position: absolute;
+            top: 5px;
+            left: 5px;
+            background: rgba(0, 0, 0, 0.7);
+            color: white;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.8rem;
+            font-weight: bold;
+        }
+
+        /* User Info Display */
+        .user-info-display {
+            padding: 20px;
+            background: linear-gradient(135deg, #3498db, #2980b9);
+            color: white;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .user-info-display.active {
+            display: block;
+        }
+
+        .user-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .user-header h3 {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .user-details {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 10px;
+        }
+
+        .user-avatar {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: white;
+            color: #3498db;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 1.5rem;
+        }
+
+        .user-text h4 {
+            margin-bottom: 5px;
+            font-size: 1.2rem;
+        }
+
+        .user-text p {
+            opacity: 0.9;
+            font-size: 0.9rem;
+        }
+
+        .user-role {
+            display: inline-block;
+            padding: 4px 12px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 20px;
+            font-size: 0.85rem;
+            margin-top: 5px;
+        }
+
+        .user-role.admin {
+            background: rgba(231, 76, 60, 0.3);
+            color: #ffdddd;
+        }
+
+        .user-role.student {
+            background: rgba(46, 204, 113, 0.3);
+            color: #ddffdd;
+        }
+
+        /* Attendance Section */
+        .attendance-section {
+            flex: 1;
+            display: none;
+            flex-direction: column;
+        }
+
+        .attendance-section.active {
+            display: flex;
+        }
+
+        .attendance-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .attendance-header h3 {
+            color: #2c3e50;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        /* Admin Panel */
+        .admin-panel {
+            margin-top: 20px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 12px;
+            border: 2px solid #3498db;
+            display: none;
+        }
+
+        .admin-panel.active {
+            display: block;
+        }
+
+        .admin-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .admin-header h3 {
+            color: #2c3e50;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .admin-stats {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .admin-stat-box {
+            flex: 1;
+            background: white;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+            border: 2px solid #e9ecef;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+
+        .admin-stat-value {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #2c3e50;
+            margin-bottom: 5px;
+        }
+
+        .admin-stat-label {
+            font-size: 0.9rem;
+            color: #666;
+        }
+
+        .attendance-table-container {
+            max-height: 300px;
+            overflow-y: auto;
+            border: 1px solid #e9ecef;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        .attendance-table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+        }
+
+        .attendance-table th {
+            background: #3498db;
+            color: white;
+            padding: 15px;
+            text-align: left;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        .attendance-table td {
+            padding: 12px 15px;
+            border-bottom: 1px solid #e9ecef;
+        }
+
+        .attendance-table tr:hover {
+            background: #f8f9fa;
+        }
+
+        .status-badge {
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        .status-present {
+            background: #d5f4e6;
+            color: #27ae60;
+        }
+
+        .status-late {
+            background: #fef5e7;
+            color: #f39c12;
+        }
+
+        .status-absent {
+            background: #fdedec;
+            color: #e74c3c;
+        }
+
+        /* Student View */
+        .student-view {
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 12px;
+            border: 2px solid #e9ecef;
+            display: none;
+        }
+
+        .student-view.active {
+            display: block;
+        }
+
+        .student-stats {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .student-stat-box {
+            flex: 1;
+            background: white;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+            border: 2px solid #e9ecef;
+        }
+
+        .student-stat-value {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #2c3e50;
+            margin-bottom: 5px;
+        }
+
+        .student-stat-label {
+            font-size: 0.9rem;
+            color: #666;
+        }
+
+        .my-attendance-list {
+            max-height: 250px;
+            overflow-y: auto;
+            border: 1px solid #e9ecef;
+            border-radius: 10px;
+            padding: 10px;
+            background: white;
+        }
+
+        .my-attendance-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px;
+            margin-bottom: 8px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            border-left: 5px solid #3498db;
+        }
+
+        .my-attendance-item.present {
+            border-left-color: #2ecc71;
+        }
+
+        .my-attendance-item.late {
+            border-left-color: #f39c12;
+        }
+
+        /* Validation Messages */
+        .validation-message {
+            font-size: 0.85rem;
+            margin-top: 5px;
+            padding: 8px 12px;
+            border-radius: 6px;
+            display: none;
+        }
+
+        .validation-message.error {
+            background: #fdedec;
+            color: #e74c3c;
+            border: 1px solid #f5c6cb;
+            display: block;
+        }
+
+        .validation-message.success {
+            background: #d5f4e6;
+            color: #27ae60;
+            border: 1px solid #c3e6cb;
+            display: block;
+        }
+
+        /* Notification */
+        .notification {
+            position: fixed;
+            top: 30px;
+            right: 30px;
+            padding: 20px 25px;
+            border-radius: 10px;
+            color: white;
+            font-weight: 600;
+            z-index: 1000;
+            opacity: 0;
+            transform: translateX(100px);
+            transition: all 0.5s ease;
+            max-width: 400px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+        }
+
+        .notification.show {
+            opacity: 1;
+            transform: translateX(0);
+        }
+
+        .notification.success {
+            background: linear-gradient(135deg, #2ecc71, #27ae60);
+            border-left: 5px solid #219653;
+        }
+
+        .notification.error {
+            background: linear-gradient(135deg, #e74c3c, #c0392b);
+            border-left: 5px solid #a93226;
+        }
+
+        .notification.info {
+            background: linear-gradient(135deg, #3498db, #2980b9);
+            border-left: 5px solid #2573a7;
+        }
+
+        .notification i {
+            margin-right: 10px;
+        }
+
+        /* Hidden class */
+        .hidden {
+            display: none !important;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .content-area {
+                flex-direction: column;
+            }
+
+            .left-panel, .right-panel {
+                min-height: 400px;
+            }
+
+            .captured-images {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .admin-stats, .student-stats {
+                flex-direction: column;
+            }
+
+            .attendance-table {
+                font-size: 0.9rem;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <header>
+        <h1><i class="fas fa-id-badge"></i> Face Recognition Attendance System</h1>
+        <p>Role-based access control - Admin only can view attendance sheets</p>
+    </header>
+
+    <div class="content-area">
+        <!-- Left Panel: Authentication -->
+        <div class="left-panel">
+            <div class="auth-container">
+                <!-- Login Tab -->
+                <div class="auth-tabs">
+                    <div class="auth-tab active" id="loginTabBtn">Login</div>
+                    <div class="auth-tab" id="registerTabBtn">Register</div>
+                </div>
+
+                <!-- Login Form -->
+                <div id="loginForm" class="auth-content active">
+                    <div class="form-group">
+                        <div class="input-with-icon">
+                            <i class="fas fa-user"></i>
+                            <input type="text" id="loginUsername" class="form-control" placeholder="Enter your username">
+                        </div>
+                        <div class="validation-message" id="loginUsernameError"></div>
+                    </div>
+                    <div class="form-group">
+                        <div class="input-with-icon">
+                            <i class="fas fa-lock"></i>
+                            <input type="password" id="loginPassword" class="form-control" placeholder="Enter your password">
+                        </div>
+                        <div class="validation-message" id="loginPasswordError"></div>
+                    </div>
+
+                    <button id="loginBtn" class="btn btn-primary">
+                        <i class="fas fa-sign-in-alt"></i> Login
+                    </button>
+
+                    <div style="margin-top: 20px; padding: 15px; background: #e8f4fc; border-radius: 8px;">
+                        <p><strong>Demo Users:</strong></p>
+                        <p>Admin: admin | Password: admin123</p>
+                        <p>Student: john.doe | Password: password123</p>
+                        <p style="margin-top: 10px; font-size: 0.9rem;">
+                            <i class="fas fa-shield-alt"></i> Only admin can view attendance sheets
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Register Form -->
+                <div id="registerForm" class="auth-content">
+                    <div class="form-group">
+                        <div class="input-with-icon">
+                            <i class="fas fa-user"></i>
+                            <input type="text" id="registerName" class="form-control" placeholder="Enter your full name">
+                        </div>
+                        <div class="validation-message" id="registerNameError"></div>
+                    </div>
+                    <div class="form-group">
+                        <div class="input-with-icon">
+                            <i class="fas fa-at"></i>
+                            <input type="text" id="registerUsername" class="form-control" placeholder="Choose a username">
+                        </div>
+                        <div class="validation-message" id="registerUsernameError"></div>
+                    </div>
+                    <div class="form-group">
+                        <div class="input-with-icon">
+                            <i class="fas fa-key"></i>
+                            <input type="password" id="registerPassword" class="form-control" placeholder="Create a password">
+                        </div>
+                        <div class="validation-message" id="registerPasswordError"></div>
+                    </div>
+                    <div class="form-group">
+                        <div class="input-with-icon">
+                            <i class="fas fa-id-card"></i>
+                            <input type="text" id="registerEmployeeId" class="form-control" placeholder="Enter student ID">
+                        </div>
+                        <div class="validation-message" id="registerEmployeeIdError"></div>
+                    </div>
+                    <div class="form-group">
+                        <div class="input-with-icon">
+                            <i class="fas fa-envelope"></i>
+                            <input type="email" id="registerEmail" class="form-control" placeholder="Enter email address">
+                        </div>
+                        <div class="validation-message" id="registerEmailError"></div>
+                    </div>
+
+                    <!-- Registration Note -->
+                    <div style="margin: 20px 0; padding: 15px; background: #fff8e1; border-radius: 8px;">
+                        <p style="color: #666; font-size: 0.9rem;">
+                            <i class="fas fa-info-circle"></i> After registration, you'll see a welcome message and then can capture your face for attendance.
+                        </p>
+                    </div>
+
+                    <button id="registerBtn" class="btn btn-success">
+                        <i class="fas fa-user-plus"></i> Register as Student
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Panel: Camera & Attendance -->
+        <div class="right-panel">
+            <!-- User Info Display -->
+            <div id="userInfoDisplay" class="user-info-display">
+                <div class="user-header">
+                    <div>
+                        <h3><i class="fas fa-user-check"></i> Welcome!</h3>
+                        <div id="userRoleBadge" class="user-role student">Student</div>
+                    </div>
+                    <button id="logoutBtn" class="btn btn-danger" style="width: auto; padding: 8px 16px;">
+                        <i class="fas fa-sign-out-alt"></i> Logout
+                    </button>
+                </div>
+                <div class="user-details">
+                    <div class="user-avatar" id="currentUserAvatar">JD</div>
+                    <div class="user-text">
+                        <h4 id="currentUserName">John Doe</h4>
+                        <p id="currentUserId">Student ID: ST001</p>
+                        <p id="currentUserStatus">Face: Not Captured</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Camera Container -->
+            <div class="camera-container">
+                <video id="videoElement" autoplay playsinline></video>
+                <canvas id="canvasElement"></canvas>
+                <div class="camera-status">
+                    <i class="fas fa-circle"></i> <span id="cameraStatusText">Camera Ready</span>
+                </div>
+                <div class="face-status" id="faceStatus">
+                    <i class="fas fa-user"></i> <span id="faceStatusText">Please login or register first</span>
+                </div>
+            </div>
+
+            <!-- Face Capture Section -->
+            <div id="captureSection" class="capture-section">
+                <div class="capture-header">
+                    <h3><i class="fas fa-camera-retro"></i> Capture Your Face</h3>
+                    <div class="capture-controls">
+                        <button id="resetCaptureBtn" class="capture-btn reset">
+                            <i class="fas fa-trash"></i> Reset
+                        </button>
+                        <button id="captureFaceBtn" class="capture-btn capture">
+                            <i class="fas fa-camera"></i> Capture
+                        </button>
+                    </div>
+                </div>
+
+                <p style="margin-bottom: 15px; color: #666;">Capture 3 face images from different angles for attendance recognition.</p>
+
+                <div class="captured-images" id="capturedImages">
+                    <!-- Captured images will appear here -->
+                </div>
+
+                <div style="margin-top: 20px; padding: 15px; background: #e8f5e9; border-radius: 8px;">
+                    <div style="display: flex; align-items: center; justify-content: space-between;">
+                        <div>
+                            <i class="fas fa-info-circle" style="color: #27ae60; margin-right: 10px;"></i>
+                            <span id="captureProgressText">0/3 images captured</span>
+                        </div>
+                        <button id="saveFaceBtn" class="btn btn-success" style="width: auto; padding: 10px 20px;" disabled>
+                            <i class="fas fa-save"></i> Save Face Data
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Student View (Only for Students) -->
+            <div id="studentView" class="student-view">
+                <div style="margin-bottom: 20px; padding: 15px; background: linear-gradient(135deg, #3498db, #2980b9); color: white; border-radius: 10px;">
+                    <h3 style="margin-bottom: 10px; display: flex; align-items: center; gap: 10px;">
+                        <i class="fas fa-user-graduate"></i> Student Dashboard
+                    </h3>
+                    <p>Select a course and mark your attendance within the course time frame.</p>
+                </div>
+
+                <div style="margin-bottom: 20px; padding: 15px; background: #f0f0f0; border-radius: 10px;">
+                    <h4 style="margin-bottom: 10px; color: #2c3e50;">Available Courses</h4>
+                    <div id="courseListContainer" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 15px;">
+                        <!-- Courses will be populated here -->
+                    </div>
+                </div>
+
+                <div class="student-stats">
+                    <div class="student-stat-box">
+                        <div class="student-stat-value" id="myTotalAttendance">0</div>
+                        <div class="student-stat-label">Total Courses</div>
+                    </div>
+                    <div class="student-stat-box">
+                        <div class="student-stat-value" id="myPresentCount">0</div>
+                        <div class="student-stat-label">Present</div>
+                    </div>
+                    <div class="student-stat-box">
+                        <div class="student-stat-value" id="myAbsentCount">0</div>
+                        <div class="student-stat-label">Absent</div>
+                    </div>
+                </div>
+
+                <h4 style="margin: 15px 0; color: #2c3e50;">My Course Attendance History</h4>
+                <div class="my-attendance-list" id="myAttendanceList">
+                    <!-- Student's attendance records will appear here -->
+                    <div style="text-align: center; padding: 40px; color: #666;">
+                        <i class="fas fa-calendar-check fa-3x" style="margin-bottom: 15px; color: #3498db;"></i>
+                        <p>No attendance records yet.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Admin Panel (Only for Admin) -->
+            <div id="adminPanel" class="admin-panel">
+                <div class="admin-header" style="display: flex; gap: 10px; align-items: center; justify-content: space-between;">
+                    <div style="display:flex; align-items:center; gap:12px;">
+                        <h3 style="margin:0;"><i class="fas fa-shield-alt"></i> Admin Dashboard</h3>
+                        <div>
+                            <label style="font-size:0.85rem; color:#666; margin-right:6px;">Course</label>
+                            <select id="adminCourseSelect" class="form-control" style="padding:8px 10px; border-radius:6px;">
+                                <option value="all">All Courses</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label style="font-size:0.85rem; color:#666; margin-right:6px;">Date</label>
+                            <input type="date" id="adminDateInput" class="form-control" style="padding:8px 10px; border-radius:6px;" />
+                        </div>
+                    </div>
+                    <div>
+                        <button id="refreshAttendanceBtn" class="btn btn-primary" style="width: auto; padding: 10px 20px;">
+                            <i class="fas fa-sync-alt"></i> Refresh
+                        </button>
+                    </div>
+                </div>
+
+                <div class="admin-stats">
+                    <div class="admin-stat-box">
+                        <div class="admin-stat-value" id="adminTotalStudents">0</div>
+                        <div class="admin-stat-label">Total Students</div>
+                    </div>
+                    <div class="admin-stat-box">
+                        <div class="admin-stat-value" id="adminPresentToday">0</div>
+                        <div class="admin-stat-label">Present Today</div>
+                    </div>
+                    <div class="admin-stat-box">
+                        <div class="admin-stat-value" id="adminLateToday">0</div>
+                        <div class="admin-stat-label">Late Today</div>
+                    </div>
+                    <div class="admin-stat-box">
+                        <div class="admin-stat-value" id="adminAbsentToday">0</div>
+                        <div class="admin-stat-label">Absent Today</div>
+                    </div>
+                </div>
+
+                <h4 style="margin: 15px 0; color: #2c3e50;">Attendance Sheet (Today)</h4>
+                <div class="attendance-table-container">
+                    <table class="attendance-table">
+                        <thead>
+                        <tr>
+                            <th>Student ID</th>
+                            <th>Name</th>
+                            <th>Time</th>
+                            <th>Status</th>
+                            <th>Face Registered</th>
+                        </tr>
+                        </thead>
+                        <tbody id="attendanceTableBody">
+                        <!-- Attendance data will appear here -->
+                        <tr>
+                            <td colspan="5" style="text-align: center; padding: 40px; color: #666;">
+                                No attendance data available
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div style="display: flex; gap: 10px;">
+                    <button id="exportCSVBtn" class="btn btn-success" style="flex: 1;">
+                        <i class="fas fa-file-csv"></i> Export CSV
+                    </button>
+                    <button id="exportExcelBtn" class="btn btn-primary" style="flex: 1;">
+                        <i class="fas fa-file-excel"></i> Export Excel
+                    </button>
+                    <button id="exportPDFBtn" class="btn btn-warning" style="flex: 1;">
+                        <i class="fas fa-file-pdf"></i> Export PDF
+                    </button>
+                </div>
+            </div>
+
+            <!-- Camera Setup Instructions -->
+            <div id="cameraSetup" style="margin-top: 20px; padding: 20px; background: #fff8e1; border-radius: 8px; text-align: center;">
+                <h3><i class="fas fa-camera"></i> Camera Setup Required</h3>
+                <p>Please login or register first to access camera features.</p>
+                <p style="margin-top: 10px; font-size: 0.9rem; color: #666;">
+                    <i class="fas fa-info-circle"></i> Students can only view their own attendance. Admin has full access.
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Welcome Modal -->
+<div id="welcomeModal" class="welcome-modal">
+    <div class="welcome-content">
+        <div class="welcome-icon">
+            <i class="fas fa-check-circle"></i>
+        </div>
+        <h2 id="welcomeTitle">Registration Successful!</h2>
+        <p id="welcomeMessage">Welcome to the Face Recognition Attendance System</p>
+
+        <div class="welcome-steps">
+            <h4>Next Steps:</h4>
+            <ul style="list-style: none; padding: 0;">
+                <li><i class="fas fa-camera"></i> <strong>Capture your face</strong> - Take 3 photos for recognition</li>
+                <li><i class="fas fa-check-circle"></i> <strong>Mark attendance</strong> - Use face recognition daily</li>
+                <li><i class="fas fa-eye"></i> <strong>View your history</strong> - Check your attendance records</li>
+                <li><i class="fas fa-shield-alt"></i> <strong>Admin only</strong> - Only admin can view all attendance sheets</li>
+            </ul>
+        </div>
+
+        <button id="continueBtn" class="btn btn-success" style="width: 100%;">
+            <i class="fas fa-arrow-right"></i> Continue to Face Capture
+        </button>
+    </div>
+</div>
+
+<!-- Notification Area -->
+<div id="notification" class="notification"></div>
+
+<!-- SheetJS for Excel export -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+<script>
+    // DOM Elements
+    const videoElement = document.getElementById('videoElement');
+    const canvasElement = document.getElementById('canvasElement');
+    const cameraStatusText = document.getElementById('cameraStatusText');
+    const faceStatusText = document.getElementById('faceStatusText');
+    const faceStatus = document.getElementById('faceStatus');
+
+    // Authentication Elements
+    const loginTabBtn = document.getElementById('loginTabBtn');
+    const registerTabBtn = document.getElementById('registerTabBtn');
+    const loginForm = document.getElementById('loginForm');
+    const registerForm = document.getElementById('registerForm');
+    const loginBtn = document.getElementById('loginBtn');
+    const registerBtn = document.getElementById('registerBtn');
+    const logoutBtn = document.getElementById('logoutBtn');
+
+    // Form Inputs
+    const loginUsername = document.getElementById('loginUsername');
+    const loginPassword = document.getElementById('loginPassword');
+    const registerName = document.getElementById('registerName');
+    const registerUsername = document.getElementById('registerUsername');
+    const registerPassword = document.getElementById('registerPassword');
+    const registerEmployeeId = document.getElementById('registerEmployeeId');
+    const registerEmail = document.getElementById('registerEmail');
+
+    // User Info Elements
+    const userInfoDisplay = document.getElementById('userInfoDisplay');
+    const currentUserAvatar = document.getElementById('currentUserAvatar');
+    const currentUserName = document.getElementById('currentUserName');
+    const currentUserId = document.getElementById('currentUserId');
+    const currentUserStatus = document.getElementById('currentUserStatus');
+    const userRoleBadge = document.getElementById('userRoleBadge');
+
+    // Welcome Modal Elements
+    const welcomeModal = document.getElementById('welcomeModal');
+    const welcomeTitle = document.getElementById('welcomeTitle');
+    const welcomeMessage = document.getElementById('welcomeMessage');
+    const continueBtn = document.getElementById('continueBtn');
+
+    // Capture Elements
+    const captureSection = document.getElementById('captureSection');
+    const capturedImages = document.getElementById('capturedImages');
+    const captureFaceBtn = document.getElementById('captureFaceBtn');
+    const resetCaptureBtn = document.getElementById('resetCaptureBtn');
+    const saveFaceBtn = document.getElementById('saveFaceBtn');
+    const captureProgressText = document.getElementById('captureProgressText');
+
+    // Student View Elements
+    const studentView = document.getElementById('studentView');
+    const markAttendanceBtn = document.getElementById('markAttendanceBtn');
+    const myAttendanceList = document.getElementById('myAttendanceList');
+    const myTotalAttendance = document.getElementById('myTotalAttendance');
+    const myPresentCount = document.getElementById('myPresentCount');
+    const myLateCount = document.getElementById('myLateCount');
+    const myAbsentCount = document.getElementById('myAbsentCount');
+    const courseListContainer = document.getElementById('courseListContainer');
+
+    // Admin Panel Elements
+    const adminPanel = document.getElementById('adminPanel');
+    const refreshAttendanceBtn = document.getElementById('refreshAttendanceBtn');
+    const adminCourseSelect = document.getElementById('adminCourseSelect');
+    const adminDateInput = document.getElementById('adminDateInput');
+    const attendanceTableBody = document.getElementById('attendanceTableBody');
+    const adminTotalStudents = document.getElementById('adminTotalStudents');
+    const adminPresentToday = document.getElementById('adminPresentToday');
+    const adminLateToday = document.getElementById('adminLateToday');
+    const adminAbsentToday = document.getElementById('adminAbsentToday');
+    const exportCSVBtn = document.getElementById('exportCSVBtn');
+    const exportExcelBtn = document.getElementById('exportExcelBtn');
+    const exportPDFBtn = document.getElementById('exportPDFBtn');
+
+    const cameraSetup = document.getElementById('cameraSetup');
+
+    // State Variables
+    let videoStream = null;
+    let isCameraActive = false;
+    let faceDetectionInterval = null;
+    let currentUser = null;
+    let capturedFaceImages = [];
+
+    // Database with Roles
+    let users = JSON.parse(localStorage.getItem('faceUsers')) || [
+        {
+            id: 1,
+            name: "Admin User",
+            username: "admin",
+            password: "admin123",
+            employeeId: "ADM001",
+            email: "admin@company.com",
+            role: "admin", // Admin role
+            faceImages: [],
+            registrationTimestamp: new Date().toISOString(),
+            faceRegistered: false,
+            uniqueId: "admin_ADM001_admin@company.com"
+        },
+        {
+            id: 2,
+            name: "John Doe",
+            username: "john.doe",
+            password: "password123",
+            employeeId: "ST001",
+            email: "john.doe@company.com",
+            role: "student", // Student role
+            faceImages: [],
+            registrationTimestamp: new Date().toISOString(),
+            faceRegistered: false,
+            uniqueId: "john.doe_ST001_john.doe@company.com"
+        }
+    ];
+
+    let attendanceRecords = JSON.parse(localStorage.getItem('attendanceRecords')) || [];
+
+    // Course Data Structure
+    const courses = [
+        {
+            id: 1,
+            code: 'CS101',
+            name: 'Introduction to Computer Science',
+            startTime: '08:00',
+            endTime: '10:00',
+            day: 'Monday'
+        },
+        {
+            id: 2,
+            code: 'MTH102',
+            name: 'Calculus I',
+            startTime: '10:30',
+            endTime: '12:30',
+            day: 'Monday'
+        },
+        {
+            id: 3,
+            code: 'ENG103',
+            name: 'English Composition',
+            startTime: '13:00',
+            endTime: '15:00',
+            day: 'Tuesday'
+        },
+        {
+            id: 4,
+            code: 'PHY104',
+            name: 'Physics I',
+            startTime: '08:00',
+            endTime: '10:00',
+            day: 'Wednesday'
+        },
+        {
+            id: 5,
+            code: 'CHM105',
+            name: 'Chemistry I',
+            startTime: '10:30',
+            endTime: '12:30',
+            day: 'Thursday'
+        },
+        {
+            id: 6,
+            code: 'BIO106',
+            name: 'Biology I',
+            startTime: '13:00',
+            endTime: '15:00',
+            day: 'Friday'
+        }
+    ];
+
+    // User Roles
+    const USER_ROLES = {
+        ADMIN: 'admin',
+        STUDENT: 'student'
+    };
+
+    // Initialize Application
+    document.addEventListener('DOMContentLoaded', async function() {
+        showNotification('System initialized. Please login or register.', 'info');
+
+        // Check for existing logged in user
+        const savedUser = localStorage.getItem('currentUser');
+        if (savedUser) {
+            currentUser = JSON.parse(savedUser);
+            handleUserLogin(currentUser);
+        }
+
+        // Initialize camera (but don't start yet)
+        await initializeCamera();
+
+        // Setup event listeners
+        setupEventListeners();
+        // Populate courses for student UI
+        populateCourseList();
+        // Populate admin course select
+        populateAdminCourseSelect();
+        // Default admin date to today
+        if (adminDateInput) adminDateInput.value = formatDate(new Date());
+        // Start periodic check to mark absent after course end times
+        checkForEndedCourses();
+        setInterval(checkForEndedCourses, 60 * 1000); // every minute
+    });
+
+    // Initialize Camera
+    async function initializeCamera() {
+        try {
+            const devices = await navigator.mediaDevices.enumerateDevices();
+            const videoDevices = devices.filter(device => device.kind === 'videoinput');
+
+            if (videoDevices.length > 0) {
+                cameraStatusText.textContent = 'Camera Available';
+            } else {
+                cameraStatusText.textContent = 'No Camera Found';
+            }
+        } catch (error) {
+            console.error('Camera initialization error:', error);
+            cameraStatusText.textContent = 'Camera Error';
+            cameraStatusText.style.color = '#e74c3c';
+        }
+    }
+
+    // Start Camera
+    async function startCamera() {
+        if (isCameraActive || !currentUser) return;
+
+        try {
+            videoStream = await navigator.mediaDevices.getUserMedia({
+                video: {
+                    facingMode: 'user',
+                    width: { ideal: 640 },
+                    height: { ideal: 480 }
+                },
+                audio: false
+            });
+
+            videoElement.srcObject = videoStream;
+            isCameraActive = true;
+            cameraStatusText.textContent = 'Camera Active';
+            cameraStatusText.style.color = '#2ecc71';
+
+            // Setup canvas
+            const canvas = canvasElement;
+            canvas.width = videoElement.videoWidth;
+            canvas.height = videoElement.videoHeight;
+
+            // Start face detection
+            startFaceDetection();
+
+        } catch (error) {
+            console.error('Camera error:', error);
+            cameraStatusText.textContent = 'Camera Error';
+            cameraStatusText.style.color = '#e74c3c';
+            showNotification('Failed to start camera. Please check permissions.', 'error');
+        }
+    }
+
+    // Stop Camera
+    function stopCamera() {
+        if (videoStream) {
+            videoStream.getTracks().forEach(track => track.stop());
+            videoStream = null;
+            videoElement.srcObject = null;
+            isCameraActive = false;
+
+            // Clear canvas
+            const ctx = canvasElement.getContext('2d');
+            ctx.clearRect(0, 0, canvasElement.width, canvasElement.height);
+
+            // Stop face detection
+            if (faceDetectionInterval) {
+                clearInterval(faceDetectionInterval);
+                faceDetectionInterval = null;
+            }
+
+            cameraStatusText.textContent = 'Camera Stopped';
+            cameraStatusText.style.color = '#666';
+        }
+    }
+
+    // Start Face Detection
+    function startFaceDetection() {
+        if (faceDetectionInterval) {
+            clearInterval(faceDetectionInterval);
+        }
+
+        faceDetectionInterval = setInterval(() => {
+            detectFace();
+        }, 500);
+    }
+
+    // Detect Face
+    function detectFace() {
+        if (!isCameraActive || !currentUser) return;
+
+        const canvas = canvasElement;
+        const ctx = canvas.getContext('2d');
+        const video = videoElement;
+
+        // Clear canvas
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        // Draw video frame (flipped)
+        ctx.save();
+        ctx.scale(-1, 1);
+        ctx.drawImage(video, -canvas.width, 0, canvas.width, canvas.height);
+        ctx.restore();
+
+        // Simulate face detection
+        const hasFace = Math.random() > 0.3; // 70% chance
+
+        if (hasFace) {
+            // Draw face box
+            const faceX = canvas.width / 2 - 100;
+            const faceY = canvas.height / 2 - 100;
+            const faceWidth = 200;
+            const faceHeight = 200;
+
+            ctx.strokeStyle = '#2ecc71';
+            ctx.lineWidth = 3;
+            ctx.strokeRect(faceX, faceY, faceWidth, faceHeight);
+
+            // Draw face landmarks
+            ctx.fillStyle = '#2ecc71';
+            const landmarks = [
+                { x: faceX + 50, y: faceY + 50 },
+                { x: faceX + 150, y: faceY + 50 },
+                { x: faceX + 100, y: faceY + 100 }
+            ];
+
+            landmarks.forEach(point => {
+                ctx.beginPath();
+                ctx.arc(point.x, point.y, 4, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            // Update status
+            if (currentUser.faceRegistered) {
+                faceStatusText.textContent = 'Face recognized! Ready for attendance.';
+                faceStatus.style.background = 'rgba(46, 204, 113, 0.7)';
+            } else {
+                faceStatusText.textContent = 'Face detected! Capture images to register.';
+                faceStatus.style.background = 'rgba(52, 152, 219, 0.7)';
+            }
+
+        } else {
+            faceStatusText.textContent = currentUser.faceRegistered ?
+                'Looking for face...' : 'Face not detected. Look at camera.';
+            faceStatus.style.background = 'rgba(0, 0, 0, 0.7)';
+        }
+    }
+
+    // Setup Event Listeners
+    function setupEventListeners() {
+        // Tab switching
+        loginTabBtn.addEventListener('click', () => switchAuthTab('login'));
+        registerTabBtn.addEventListener('click', () => switchAuthTab('register'));
+
+        // Login
+        loginBtn.addEventListener('click', handleLogin);
+        loginPassword.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') handleLogin();
+        });
+
+        // Register
+        registerBtn.addEventListener('click', handleRegister);
+        registerPassword.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') handleRegister();
+        });
+
+        // Logout
+        logoutBtn.addEventListener('click', handleLogout);
+
+        // Face Capture
+        captureFaceBtn.addEventListener('click', captureFaceImage);
+        resetCaptureBtn.addEventListener('click', resetCapture);
+        saveFaceBtn.addEventListener('click', saveFaceData);
+
+        // Welcome Modal
+        continueBtn.addEventListener('click', () => {
+            welcomeModal.classList.remove('show');
+        });
+
+        // Student View
+        if (markAttendanceBtn) {
+            markAttendanceBtn.addEventListener('click', () => {
+                // Default action: open course list modal or show notice
+                showNotification('Select a course from the list to mark attendance', 'info');
+            });
+        }
+
+        // Admin Panel
+        refreshAttendanceBtn.addEventListener('click', () => updateAdminPanel());
+        exportCSVBtn.addEventListener('click', () => exportAttendanceCSV());
+        exportExcelBtn.addEventListener('click', () => exportAttendanceExcel());
+        exportPDFBtn.addEventListener('click', () => exportAttendancePDF());
+        if (adminCourseSelect) {
+            adminCourseSelect.addEventListener('change', () => updateAdminPanel());
+        }
+        if (adminDateInput) {
+            adminDateInput.addEventListener('change', () => updateAdminPanel());
+        }
+    }
+
+    // Switch Authentication Tab
+    function switchAuthTab(tab) {
+        loginTabBtn.classList.remove('active');
+        registerTabBtn.classList.remove('active');
+        loginForm.classList.remove('active');
+        registerForm.classList.remove('active');
+
+        if (tab === 'login') {
+            loginTabBtn.classList.add('active');
+            loginForm.classList.add('active');
+        } else {
+            registerTabBtn.classList.add('active');
+            registerForm.classList.add('active');
+        }
+    }
+
+    // Handle Login
+    function handleLogin() {
+        // refresh users from storage in case list changed
+        users = JSON.parse(localStorage.getItem('faceUsers')) || users;
+
+        const username = loginUsername.value.trim();
+        const password = loginPassword.value;
+
+        if (!username || !password) {
+            showNotification('Please enter username and password', 'error');
+            return;
+        }
+
+        const user = users.find(u => u.username === username && u.password === password);
+
+        if (user) {
+            currentUser = user;
+            localStorage.setItem('currentUser', JSON.stringify(user));
+            handleUserLogin(user);
+
+            if (user.role === USER_ROLES.ADMIN) {
+                showNotification(`Welcome back, Admin ${user.name}!`, 'success');
+            } else {
+                showNotification(`Welcome back, ${user.name}!`, 'success');
+            }
+        } else {
+            showNotification('Invalid username or password', 'error');
+        }
+    }
+
+    // Handle Register
+    function handleRegister() {
+        // refresh users from storage to avoid conflicts
+        users = JSON.parse(localStorage.getItem('faceUsers')) || users;
+
+        const name = registerName.value.trim();
+        const username = registerUsername.value.trim();
+        const password = registerPassword.value;
+        const employeeId = registerEmployeeId.value.trim();
+        const email = registerEmail.value.trim();
+
+        if (!name || !username || !password || !employeeId || !email) {
+            showNotification('Please fill in all fields', 'error');
+            return;
+        }
+
+        // Check if username exists
+        if (users.some(u => u.username === username)) {
+            showNotification('Username already exists', 'error');
+            return;
+        }
+
+        // Create new student user (all new registrations are students)
+        const newUser = {
+            id: users.length + 1,
+            name,
+            username,
+            password,
+            employeeId,
+            email,
+            role: USER_ROLES.STUDENT, // Always student role for new registrations
+            faceImages: [],
+            registrationTimestamp: new Date().toISOString(),
+            faceRegistered: false,
+            uniqueId: `${username}_${employeeId}_${email}`
+        };
+
+        users.push(newUser);
+        localStorage.setItem('faceUsers', JSON.stringify(users));
+
+        currentUser = newUser;
+        localStorage.setItem('currentUser', JSON.stringify(newUser));
+
+        // Show welcome modal
+        showWelcomeModal(newUser);
+
+        // Immediately log the user in and update UI
+        handleUserLogin(newUser);
+
+        // Clear form
+        registerName.value = '';
+        registerUsername.value = '';
+        registerPassword.value = '';
+        registerEmployeeId.value = '';
+        registerEmail.value = '';
+    }
+
+    // Show Welcome Modal
+    function showWelcomeModal(user) {
+        welcomeTitle.textContent = `Welcome, ${user.name}!`;
+        welcomeMessage.textContent = `Registration successful! Your Student ID is ${user.employeeId}`;
+        welcomeModal.classList.add('show');
+    }
+
+    // Handle User Login
+    function handleUserLogin(user) {
+        // Update user info display
+        const initials = user.name.split(' ').map(n => n[0]).join('').toUpperCase();
+        currentUserAvatar.textContent = initials;
+        currentUserName.textContent = user.name;
+        currentUserId.textContent = `${user.role === USER_ROLES.ADMIN ? 'Admin' : 'Student'} ID: ${user.employeeId}`;
+        currentUserStatus.textContent = user.faceRegistered ?
+            'Face: Registered ✓' : 'Face: Not Registered';
+
+        // Update role badge
+        userRoleBadge.textContent = user.role === USER_ROLES.ADMIN ? 'Admin' : 'Student';
+        userRoleBadge.className = `user-role ${user.role}`;
+
+        // Show user info and hide camera setup
+        userInfoDisplay.classList.add('active');
+        cameraSetup.style.display = 'none';
+
+        // Show/hide camera depending on role
+        const cameraContainer = document.querySelector('.camera-container');
+        if (user.role === USER_ROLES.ADMIN) {
+            // Admin does not use camera
+            stopCamera();
+            if (cameraContainer) cameraContainer.style.display = 'none';
+        } else {
+            if (cameraContainer) cameraContainer.style.display = 'block';
+            // Start camera for students
+            startCamera();
+        }
+
+        // Show appropriate sections based on role and face registration
+        if (user.role === USER_ROLES.ADMIN) {
+            // Admins have full access regardless of face registration
+            captureSection.classList.remove('active');
+            studentView.classList.remove('active');
+            adminPanel.classList.add('active');
+            updateAdminPanel();
+        } else if (user.faceRegistered) {
+            // Student user with face registered
+            captureSection.classList.remove('active');
+            adminPanel.classList.remove('active');
+            studentView.classList.add('active');
+            updateStudentView();
+        } else {
+            // Student needs to capture face first
+            captureSection.classList.add('active');
+            studentView.classList.remove('active');
+            adminPanel.classList.remove('active');
+            resetCapture();
+        }
+
+        // Clear login form
+        loginUsername.value = '';
+        loginPassword.value = '';
+    }
+
+    // Handle Logout
+    function handleLogout() {
+        currentUser = null;
+        localStorage.removeItem('currentUser');
+
+        // Stop camera
+        stopCamera();
+
+        // Hide user sections
+        userInfoDisplay.classList.remove('active');
+        captureSection.classList.remove('active');
+        studentView.classList.remove('active');
+        adminPanel.classList.remove('active');
+
+        // Show camera setup message and ensure camera UI is visible again
+        cameraSetup.style.display = 'block';
+        const cameraContainer = document.querySelector('.camera-container');
+        if (cameraContainer) cameraContainer.style.display = 'block';
+
+        // Reset face status
+        faceStatusText.textContent = 'Please login or register first';
+        faceStatus.style.background = 'rgba(0, 0, 0, 0.7)';
+
+        // Clear capture
+        resetCapture();
+
+        // Switch to login tab
+        switchAuthTab('login');
+
+        showNotification('Logged out successfully', 'info');
+    }
+
+    // Capture Face Image
+    function captureFaceImage() {
+        if (!isCameraActive || !currentUser) {
+            showNotification('Please start camera first', 'error');
+            return;
+        }
+
+        if (capturedFaceImages.length >= 3) {
+            showNotification('Maximum 3 images captured. Save or reset.', 'info');
+            return;
+        }
+
+        const canvas = document.createElement('canvas');
+        const ctx = canvas.getContext('2d');
+
+        // Set canvas size
+        canvas.width = 200;
+        canvas.height = 200;
+
+        // Capture face area from video
+        const video = videoElement;
+        const sourceX = video.videoWidth / 2 - 100;
+        const sourceY = video.videoHeight / 2 - 100;
+
+        ctx.save();
+        ctx.scale(-1, 1);
+        ctx.drawImage(
+            video,
+            -sourceX - 200,
+            sourceY,
+            200,
+            200,
+            0,
+            0,
+            200,
+            200
+        );
+        ctx.restore();
+
+        // Convert to data URL
+        const imageData = canvas.toDataURL('image/png');
+
+        // Store image
+        capturedFaceImages.push(imageData);
+
+        // Update UI
+        updateCapturedImages();
+
+        showNotification(`Face image ${capturedFaceImages.length} captured!`, 'success');
+    }
+
+    // Update Captured Images Display
+    function updateCapturedImages() {
+        capturedImages.innerHTML = '';
+
+        capturedFaceImages.forEach((imageData, index) => {
+            const imgContainer = document.createElement('div');
+            imgContainer.className = `captured-image ${index < 3 ? 'active' : ''}`;
+
+            const img = document.createElement('img');
+            img.src = imageData;
+            img.alt = `Face ${index + 1}`;
+
+            const number = document.createElement('div');
+            number.className = 'image-number';
+            number.textContent = index + 1;
+
+            imgContainer.appendChild(img);
+            imgContainer.appendChild(number);
+            capturedImages.appendChild(imgContainer);
+        });
+
+        // Update progress
+        captureProgressText.textContent = `${capturedFaceImages.length}/3 images captured`;
+
+        // Enable/disable save button
+        saveFaceBtn.disabled = capturedFaceImages.length < 3;
+
+        // Enable/disable capture button
+        captureFaceBtn.disabled = capturedFaceImages.length >= 3;
+    }
+
+    // Reset Capture
+    function resetCapture() {
+        capturedFaceImages = [];
+        updateCapturedImages();
+        showNotification('Capture reset. Please capture 3 new images.', 'info');
+    }
+
+    // Save Face Data
+    function saveFaceData() {
+        if (capturedFaceImages.length < 3) {
+            showNotification('Please capture at least 3 face images', 'error');
+            return;
+        }
+
+        // Update user with face images
+        const userIndex = users.findIndex(u => u.id === currentUser.id);
+        if (userIndex !== -1) {
+            users[userIndex].faceImages = [...capturedFaceImages];
+            users[userIndex].faceRegistered = true;
+            localStorage.setItem('faceUsers', JSON.stringify(users));
+
+            // Update current user
+            currentUser = users[userIndex];
+            localStorage.setItem('currentUser', JSON.stringify(currentUser));
+
+            // Update UI based on role
+            currentUserStatus.textContent = 'Face: Registered ✓';
+            captureSection.classList.remove('active');
+
+            if (currentUser.role === USER_ROLES.ADMIN) {
+                adminPanel.classList.add('active');
+                updateAdminPanel();
+            } else {
+                studentView.classList.add('active');
+                updateStudentView();
+            }
+
+            showNotification('Face data saved successfully! You can now mark attendance.', 'success');
+        }
+    }
+
+    // Mark Attendance
+    function markAttendance() {
+        if (!currentUser || !currentUser.faceRegistered) {
+            showNotification('Please register your face first', 'error');
+            return;
+        }
+
+        const now = new Date();
+        const today = formatDate(now);
+        const timeString = formatTime(now);
+
+        // Check if already marked attendance today
+        const todayRecords = attendanceRecords.filter(record =>
+            record.date === today && record.userId === currentUser.id
+        );
+
+        if (todayRecords.length > 0) {
+            showNotification('Attendance already marked for today', 'info');
+            return;
+        }
+
+        // Determine status
+        let status = 'present';
+        if (now.getHours() > 9 || (now.getHours() === 9 && now.getMinutes() > 15)) {
+            status = 'late';
+        }
+
+        // Create attendance record
+        const attendanceRecord = {
+            id: attendanceRecords.length + 1,
+            userId: currentUser.id,
+            userName: currentUser.name,
+            employeeId: currentUser.employeeId,
+            date: today,
+            time: timeString,
+            status: status,
+            timestamp: new Date().toISOString()
+        };
+
+        attendanceRecords.push(attendanceRecord);
+        localStorage.setItem('attendanceRecords', JSON.stringify(attendanceRecords));
+
+        // Update student view
+        updateStudentView();
+
+        // If admin is logged in, also update admin panel
+        if (currentUser.role === USER_ROLES.ADMIN) {
+            updateAdminPanel();
+        }
+
+        showNotification(`Attendance marked for ${currentUser.name} at ${timeString}`, 'success');
+    }
+
+    // Update Student View
+    function updateStudentView() {
+        if (!currentUser || currentUser.role !== USER_ROLES.STUDENT) return;
+
+        // Filter user's attendance records
+        const userRecords = attendanceRecords.filter(record => record.userId === currentUser.id);
+        const today = formatDate(new Date());
+
+        // Update stats (counts per course entries)
+        myTotalAttendance.textContent = userRecords.length;
+        myPresentCount.textContent = userRecords.filter(r => r.status === 'present').length;
+        myLateCount.textContent = userRecords.filter(r => r.status === 'late').length;
+        myAbsentCount.textContent = userRecords.filter(r => r.status === 'absent').length;
+
+        // Update attendance list
+        myAttendanceList.innerHTML = '';
+
+        if (userRecords.length === 0) {
+            myAttendanceList.innerHTML = `
+                <div style="text-align: center; padding: 40px; color: #666;">
+                    <i class="fas fa-calendar-check fa-3x" style="margin-bottom: 15px; color: #3498db;"></i>
+                    <p>No attendance records yet. Select a course and mark attendance during lecture time.</p>
+                </div>
+            `;
+            return;
+        }
+
+        // Show records (most recent first)
+        const sortedRecords = [...userRecords].sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+
+        sortedRecords.forEach(record => {
+            const item = document.createElement('div');
+            item.className = `my-attendance-item ${record.status}`;
+
+            item.innerHTML = `
+                <div style="flex: 1;">
+                    <div style="font-weight: 600; color: #2c3e50;">${record.date} — ${record.courseCode} ${record.courseName}</div>
+                    <div style="font-size: 0.9rem; color: #666;">${record.time}</div>
+                </div>
+                <div class="status-badge status-${record.status}">
+                    ${record.status.charAt(0).toUpperCase() + record.status.slice(1)}
+                </div>
+            `;
+
+            myAttendanceList.appendChild(item);
+        });
+    }
+
+    // Update Admin Panel
+    function updateAdminPanel() {
+        const selectedDate = adminDateInput && adminDateInput.value ? adminDateInput.value : formatDate(new Date());
+        const selectedCourse = adminCourseSelect && adminCourseSelect.value ? adminCourseSelect.value : 'all';
+
+        let filteredRecords = attendanceRecords.filter(record => record.date === selectedDate);
+        const allStudents = users.filter(user => user.role === USER_ROLES.STUDENT);
+        if (selectedCourse && selectedCourse !== 'all') {
+            filteredRecords = filteredRecords.filter(r => String(r.courseId) === String(selectedCourse));
+        }
+
+        // Update stats
+        adminTotalStudents.textContent = allStudents.length;
+        adminPresentToday.textContent = filteredRecords.filter(r => r.status === 'present').length;
+        adminLateToday.textContent = filteredRecords.filter(r => r.status === 'late').length;
+        adminAbsentToday.textContent = allStudents.length - (filteredRecords.length);
+
+        // Update attendance table
+        attendanceTableBody.innerHTML = '';
+
+        if (filteredRecords.length === 0) {
+            attendanceTableBody.innerHTML = `
+                <tr>
+                    <td colspan="5" style="text-align: center; padding: 40px; color: #666;">
+                        No attendance data for selected filters
+                    </td>
+                </tr>
+            `;
+            return;
+        }
+
+        // Sort by time
+        const sortedRecords = [...filteredRecords].sort((a, b) => (a.time || '').toString().localeCompare((b.time || '').toString()));
+
+        sortedRecords.forEach(record => {
+            const user = users.find(u => u.id === record.userId);
+            const row = document.createElement('tr');
+
+            row.innerHTML = `
+                <td>${record.employeeId}</td>
+                <td>${record.userName}</td>
+                <td>${record.courseCode ? record.courseCode + ' - ' + record.courseName : ''}</td>
+                <td>${record.time}</td>
+                <td><span class="status-badge status-${record.status}">${record.status}</span></td>
+                <td>${user?.faceRegistered ? 'Yes ✓' : 'No ✗'}</td>
+            `;
+
+            attendanceTableBody.appendChild(row);
+        });
+    }
+
+    // Export Attendance to CSV
+    function exportAttendanceCSV() {
+        const selectedDate = adminDateInput && adminDateInput.value ? adminDateInput.value : formatDate(new Date());
+        const selectedCourse = adminCourseSelect && adminCourseSelect.value ? adminCourseSelect.value : 'all';
+        let todayRecords = attendanceRecords.filter(record => record.date === selectedDate);
+        if (selectedCourse && selectedCourse !== 'all') {
+            todayRecords = todayRecords.filter(r => String(r.courseId) === String(selectedCourse));
+        }
+
+        if (todayRecords.length === 0) {
+            showNotification('No attendance data to export', 'info');
+            return;
+        }
+
+        let csv = 'Student ID,Name,Course,Time,Status,Face Registered\n';
+
+        todayRecords.forEach(record => {
+            const user = users.find(u => u.id === record.userId);
+            csv += `${record.employeeId},${record.userName},"${record.courseCode} ${record.courseName}",${record.time},${record.status},${user?.faceRegistered ? 'Yes' : 'No'}\n`;
+        });
+
+        const blob = new Blob([csv], { type: 'text/csv' });
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `attendance_${selectedDate}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+
+        showNotification('Attendance exported to CSV', 'success');
+    }
+
+    // Export Attendance to Excel (.xlsx)
+    function exportAttendanceExcel() {
+        const selectedDate = adminDateInput && adminDateInput.value ? adminDateInput.value : formatDate(new Date());
+        const selectedCourse = adminCourseSelect && adminCourseSelect.value ? adminCourseSelect.value : 'all';
+        let todayRecords = attendanceRecords.filter(record => record.date === selectedDate);
+        if (selectedCourse && selectedCourse !== 'all') {
+            todayRecords = todayRecords.filter(r => String(r.courseId) === String(selectedCourse));
+        }
+
+        if (todayRecords.length === 0) {
+            showNotification('No attendance data to export', 'info');
+            return;
+        }
+
+        const data = todayRecords.map(record => {
+            const user = users.find(u => u.id === record.userId);
+            return {
+                'Student ID': record.employeeId,
+                'Name': record.userName,
+                'Course': `${record.courseCode} ${record.courseName}`,
+                'Time': record.time,
+                'Status': record.status,
+                'Face Registered': user?.faceRegistered ? 'Yes' : 'No'
+            };
+        });
+
+        const ws = XLSX.utils.json_to_sheet(data);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, 'Attendance');
+        const filename = `attendance_${selectedDate}.xlsx`;
+        XLSX.writeFile(wb, filename);
+
+        showNotification('Attendance exported to Excel', 'success');
+    }
+
+    // Populate course list UI for students
+    function populateCourseList() {
+        if (!courseListContainer) return;
+        courseListContainer.innerHTML = '';
+
+        courses.forEach(course => {
+            const box = document.createElement('div');
+            box.style.background = 'white';
+            box.style.padding = '12px';
+            box.style.borderRadius = '8px';
+            box.style.border = '1px solid #e9ecef';
+
+            const title = document.createElement('div');
+            title.style.fontWeight = '700';
+            title.style.marginBottom = '6px';
+            title.textContent = `${course.code} — ${course.name}`;
+
+            const time = document.createElement('div');
+            time.style.color = '#666';
+            time.style.marginBottom = '8px';
+            time.textContent = `${course.day} ${course.startTime} - ${course.endTime}`;
+
+            const btn = document.createElement('button');
+            btn.className = 'btn btn-primary';
+            btn.style.width = '100%';
+            btn.textContent = 'Mark Attendance for this Course';
+            btn.addEventListener('click', () => attemptCourseAttendance(course));
+
+            box.appendChild(title);
+            box.appendChild(time);
+            box.appendChild(btn);
+
+            courseListContainer.appendChild(box);
+        });
+    }
+
+    // Populate admin course select
+    function populateAdminCourseSelect() {
+        if (!adminCourseSelect) return;
+        // clear except 'all'
+        adminCourseSelect.innerHTML = '<option value="all">All Courses</option>';
+        courses.forEach(course => {
+            const opt = document.createElement('option');
+            opt.value = course.id;
+            opt.textContent = `${course.code} - ${course.name}`;
+            adminCourseSelect.appendChild(opt);
+        });
+    }
+
+
+    // Export Attendance to PDF (simulated)
+    function exportAttendancePDF() {
+        const today = formatDate(new Date());
+        const todayRecords = attendanceRecords.filter(record => record.date === today);
+
+        if (todayRecords.length === 0) {
+            showNotification('No attendance data to export', 'info');
+            return;
+        }
+
+        // Simulate PDF export
+        showNotification('PDF export simulated. In a real system, this would generate a PDF file.', 'info');
+
+        // Create a simple HTML report
+        let report = `
+            <h2>Attendance Report - ${today}</h2>
+            <p>Total Students: ${users.filter(u => u.role === USER_ROLES.STUDENT).length}</p>
+            <p>Present Today: ${todayRecords.filter(r => r.status === 'present').length}</p>
+            <p>Late Today: ${todayRecords.filter(r => r.status === 'late').length}</p>
+            <table border="1" style="width:100%; border-collapse: collapse;">
+                <tr style="background: #3498db; color: white;">
+                    <th>Student ID</th>
+                    <th>Name</th>
+                    <th>Time</th>
+                    <th>Status</th>
+                    <th>Face Registered</th>
+                </tr>
+        `;
+
+        todayRecords.forEach(record => {
+            const user = users.find(u => u.id === record.userId);
+            report += `
+                <tr>
+                    <td>${record.employeeId}</td>
+                    <td>${record.userName}</td>
+                    <td>${record.time}</td>
+                    <td>${record.status}</td>
+                    <td>${user?.faceRegistered ? 'Yes' : 'No'}</td>
+                </tr>
+            `;
+        });
+
+        report += '</table>';
+
+        // Open in new window for printing
+        const win = window.open('', '_blank');
+        win.document.write(`
+            <html>
+                <head>
+                    <title>Attendance Report - ${today}</title>
+                    <style>
+                        body { font-family: Arial, sans-serif; padding: 20px; }
+                        h2 { color: #2c3e50; }
+                        table { margin-top: 20px; }
+                        th { background: #3498db; color: white; padding: 10px; }
+                        td { padding: 8px; border: 1px solid #ddd; }
+                    </style>
+                </head>
+                <body>
+                    ${report}
+                    <script>
+                        window.onload = function() {
+                            window.print();
+                        }
+                    <\/script>
+                </body>
+            </html>
+        `);
+        win.document.close();
+    }
+
+    // Attempt to mark attendance for a specific course
+    function attemptCourseAttendance(course) {
+        if (!currentUser || currentUser.role !== USER_ROLES.STUDENT) {
+            showNotification('Please login as a student to mark attendance', 'error');
+            return;
+        }
+
+        const now = new Date();
+        const today = formatDate(now);
+        const weekdayNames = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+        const todayName = weekdayNames[now.getDay()];
+
+        // Enforce scheduled weekday
+        if (todayName !== course.day) {
+            showNotification(`This course runs on ${course.day}. Please wait until ${course.day} to mark attendance.`, 'error');
+            return;
+        }
+
+        // Build course start/end Date objects for today
+        const startParts = course.startTime.split(':');
+        const endParts = course.endTime.split(':');
+
+        const startDT = new Date(now.getFullYear(), now.getMonth(), now.getDate(), parseInt(startParts[0],10), parseInt(startParts[1],10));
+        const endDT = new Date(now.getFullYear(), now.getMonth(), now.getDate(), parseInt(endParts[0],10), parseInt(endParts[1],10));
+
+        if (now < startDT) {
+            showNotification('Lecture time has not started yet. Please come back at ' + course.startTime, 'error');
+            return;
+        }
+
+        if (now > endDT) {
+            showNotification('Lecture time for this course has ended. You are marked absent if you did not attend.', 'info');
+            markAbsentForCourse(course, today);
+            updateStudentView();
+            return;
+        }
+
+        // Check if student already marked for this course today
+        const existing = attendanceRecords.find(r => r.userId === currentUser.id && r.courseId === course.id && r.date === today);
+        if (existing) {
+            showNotification('You have already marked attendance for this course today', 'info');
+            return;
+        }
+
+        // Within time window -> mark present (or late if after allowed start window)
+        let status = 'present';
+        const lateThreshold = new Date(startDT.getTime() + 30 * 60000); // 30 minutes grace
+        if (now > lateThreshold) status = 'late';
+
+        const timeString = formatTime(now);
+
+        const attendanceRecord = {
+            id: attendanceRecords.length + 1,
+            userId: currentUser.id,
+            userName: currentUser.name,
+            employeeId: currentUser.employeeId,
+            courseId: course.id,
+            courseCode: course.code,
+            courseName: course.name,
+            date: today,
+            time: timeString,
+            status: status,
+            timestamp: new Date().toISOString()
+        };
+
+        attendanceRecords.push(attendanceRecord);
+        localStorage.setItem('attendanceRecords', JSON.stringify(attendanceRecords));
+
+        showNotification(`Attendance marked for ${course.code} as ${status}`, 'success');
+        updateStudentView();
+        updateAdminPanel();
+    }
+
+    // Mark absent for course for all students who haven't marked by end time
+    function markAbsentForCourse(course, date) {
+        const allStudents = users.filter(u => u.role === USER_ROLES.STUDENT);
+        allStudents.forEach(student => {
+            const existing = attendanceRecords.find(r => r.userId === student.id && r.courseId === course.id && r.date === date);
+            if (!existing) {
+                const rec = {
+                    id: attendanceRecords.length + 1,
+                    userId: student.id,
+                    userName: student.name,
+                    employeeId: student.employeeId,
+                    courseId: course.id,
+                    courseCode: course.code,
+                    courseName: course.name,
+                    date: date,
+                    time: '-',
+                    status: 'absent',
+                    timestamp: new Date().toISOString()
+                };
+                attendanceRecords.push(rec);
+            }
+        });
+        localStorage.setItem('attendanceRecords', JSON.stringify(attendanceRecords));
+    }
+
+    // Periodic check to mark absent for courses that have ended today
+    function checkForEndedCourses() {
+        const now = new Date();
+        const today = formatDate(now);
+        const weekdayNames = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+        const todayName = weekdayNames[now.getDay()];
+
+        courses.forEach(course => {
+            // Only consider courses scheduled for today
+            if (todayName !== course.day) return;
+
+            const endParts = course.endTime.split(':');
+            const endDT = new Date(now.getFullYear(), now.getMonth(), now.getDate(), parseInt(endParts[0],10), parseInt(endParts[1],10));
+            // If current time is past end time and we haven't marked absent for this course today
+            if (now > endDT) {
+                // Ensure we only mark absent once per course per day
+                const anyRecordForCourseToday = attendanceRecords.some(r => r.courseId === course.id && r.date === today);
+                if (!anyRecordForCourseToday) {
+                    markAbsentForCourse(course, today);
+                    updateAdminPanel();
+                    updateStudentView();
+                }
+            }
+        });
+    }
+
+    // Format Date
+    function formatDate(date) {
+        const year = date.getFullYear();
+        const month = String(date.getMonth() + 1).padStart(2, '0');
+        const day = String(date.getDate()).padStart(2, '0');
+        return `${year}-${month}-${day}`;
+    }
+
+    // Format Time
+    function formatTime(date) {
+        let hours = date.getHours();
+        let minutes = date.getMinutes();
+        const ampm = hours >= 12 ? 'PM' : 'AM';
+        hours = hours % 12;
+        hours = hours ? hours : 12;
+        minutes = String(minutes).padStart(2, '0');
+        return `${hours}:${minutes} ${ampm}`;
+    }
+
+    // Show Notification
+    function showNotification(message, type = 'info') {
+        const notification = document.getElementById('notification');
+        const icons = {
+            success: 'fas fa-check-circle',
+            error: 'fas fa-exclamation-circle',
+            info: 'fas fa-info-circle'
+        };
+
+        notification.className = `notification ${type} show`;
+        notification.innerHTML = `<i class="${icons[type]}"></i> ${message}`;
+
+        setTimeout(() => {
+            notification.classList.remove('show');
+        }, 3000);
+    }
+</script>
+</body>
+</html>
